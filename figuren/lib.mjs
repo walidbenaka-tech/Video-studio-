@@ -1,0 +1,6 @@
+import{createRequire}from'module';import http from'http';import fs from'fs';import path from'path';
+const require=createRequire('/opt/node22/lib/node_modules/');const{chromium}=require('playwright');
+export async function open(env={}){const root=process.cwd();const srv=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index.html':q.url.split('?')[0]);fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':{'.js':'text/javascript','.html':'text/html','.ttf':'font/ttf'}[path.extname(f)]||'application/octet-stream'});r.end(d)})}).listen(0);
+ const b=await chromium.launch({env:{...process.env,...env}});const p=await b.newPage({viewport:{width:1080,height:1920}});p.on('console',m=>{const t=m.text();if(!/GPU stall|ReadPixels/.test(t))console.error('PAGE',t.slice(0,900))});p.on('pageerror',e=>console.error('ERR',e.stack||e.message));
+ await p.goto(`http://localhost:${srv.address().port}/`);await p.waitForFunction('window.ready',null,{timeout:180000});return{b,p,srv};}
+export const grab=(p,T,q=.95)=>p.evaluate(([T,q])=>{if(T!=null)draw(T);return document.getElementById('c').toDataURL('image/jpeg',q).split(',')[1]},[T,q]).then(s=>Buffer.from(s,'base64'));
