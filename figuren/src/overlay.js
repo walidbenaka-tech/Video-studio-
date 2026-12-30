@@ -29,7 +29,7 @@ export function overlay(g,{T,s,c,u,W,H,shot,prj,heads}){
   if(shot===5)score(g,W,2,2,"103'",cl((s-10.35)/1,0.001,1));
   if(shot===6)score(g,W,2,2,"103'");
   if(shot===11)score(g,W,2,s>30.0?1:2,'VAR',s>30?cl(s-30,.001,1):0);
-  if(shot===12)score(g,W,2,1,'FT');
+  if(shot===12&&u>.42)score(g,W,2,1,'FT');
   for(const[k,n]of c.tags||[])tag(g,heads[k],n,k==='pas'&&c.off>0);
   if(shot===4&&s>9.95||shot===5&&s<11.9){const k=(s-9.95)/.22;stamp(g,W/2,500,'GOAL!',Math.min(k,1),'#1f4fc4',-.06,120);}
   if(shot===6){if(c.off>0)stamp(g,W/2,470,'OFFSIDE',cl(c.off*1.6),'#d3202c',-.05,92);else if(s>13.9)rich(g,'Did he *touch* it?',W/2,450,78,{a:cl((s-13.9)*5),w:700});}

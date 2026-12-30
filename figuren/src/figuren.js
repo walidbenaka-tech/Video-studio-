@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { kino } from './kino.js';
 
 export function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const geoCache={};
@@ -23,8 +24,12 @@ function fabricNormal(){
     g.putImageData(im,0,0)},false);
   _fab.wrapS=_fab.wrapT=THREE.RepeatWrapping;return _fab;}
 const matCache={};
-export function cloth(color,rough=.88){const k='c'+color+rough;return matCache[k]??=new THREE.MeshStandardMaterial({color,roughness:rough,normalMap:fabricNormal(),normalScale:new THREE.Vector2(.55,.55)});}
-export function plain(color,rough=.6){const k='p'+color+rough;return matCache[k]??=new THREE.MeshStandardMaterial({color,roughness:rough});}
+let _rough,_pore;
+function roughTex(){return _rough??=(()=>{const r=rng(12);const t=canvasTex(256,256,(g,w,h)=>{const im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=205+28*Math.sin(x*.0982+2*Math.sin(y*.0491))*Math.sin(y*.0736)+r()*34;const i=(y*w+x)*4;im.data[i]=255;im.data[i+1]=Math.min(255,v);im.data[i+2]=0;im.data[i+3]=255;}g.putImageData(im,0,0)},false);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();}
+function poreNormal(){return _pore??=(()=>{const r=rng(8);const t=canvasTex(256,256,(g,w,h)=>{const H=new Float32Array(w*h);for(let i=0;i<w*h;i++)H[i]=r();const im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=H[y*w+(x+1)%w]-H[y*w+x],b=H[((y+1)%h)*w+x]-H[y*w+x],l=Math.hypot(a,b,3),i=(y*w+x)*4;im.data[i]=128-a/l*127;im.data[i+1]=128+b/l*127;im.data[i+2]=128+3/l*127;im.data[i+3]=255;}g.putImageData(im,0,0)},false);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1.5,1.5);return t})();}
+export function cloth(color,rough=.88){const k='c'+color+rough;return matCache[k]??=kino(new THREE.MeshStandardMaterial({color,roughness:rough,roughnessMap:roughTex(),normalMap:fabricNormal(),normalScale:new THREE.Vector2(.6,.6)}),'cloth');}
+export function plain(color,rough=.6){const k='p'+color+rough;return matCache[k]??=kino(new THREE.MeshStandardMaterial({color,roughness:rough,roughnessMap:roughTex()}),'hard');}
+export function skinMat(color){const k='s'+color;return matCache[k]??=kino(new THREE.MeshStandardMaterial({color,roughness:.62,roughnessMap:roughTex(),normalMap:poreNormal(),normalScale:new THREE.Vector2(.18,.18)}),'skin');}
 
 // Gesichter
 const faceCache={};
@@ -62,7 +67,8 @@ export const DIM={HW,HH,HD,TW,TH,TD,LEG,SHOE,HEADTOP:SHOE+LEG+TH+.02+HH};
 function tuftGeo(len,w){ // gebogene, unten breite, oben spitze Strähne
   const g=new THREE.ConeGeometry(w,len,7,4);g.translate(0,len/2,0);g.scale(1,1,.62);
   const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/len;p.setZ(i,p.getZ(i)+y*y*len*.42);const b=1+.35*Math.sin(y*3.1);p.setX(i,p.getX(i)*b);}
-  g.computeVertexNormals();return g;}
+  g.computeVertexNormals();const n=p.count,tg=new Float32Array(n*3);for(let i=0;i<n;i++){const y=p.getY(i)/len,l=Math.hypot(1,y*.84);tg[i*3+1]=1/l;tg[i*3+2]=y*.84/l;}g.setAttribute('tg',new THREE.BufferAttribute(tg,3));return g;}
+function tan0(g){const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a[i*3+2]=1;g.setAttribute('tg',new THREE.BufferAttribute(a,3));return g;}
 // Haarstil -> Kappe + Strähnenliste
 function hairDef(style,seed){
   const r=rng(seed),T=[];const cap=[];
@@ -85,7 +91,7 @@ function hairDef(style,seed){
   }
   return{cap,T};}
 const Q=new THREE.Quaternion(),Eu=new THREE.Euler(),M4=new THREE.Matrix4(),V=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1);
-function hairMat(color){const k='h'+color;return matCache[k]??=new THREE.MeshStandardMaterial({color,roughness:.5,flatShading:false});}
+function hairMat(color){const k='h'+color;return matCache[k]??=kino(new THREE.MeshStandardMaterial({color,roughness:.55}),'hair');}
 
 export class Figur{
   constructor(o){
@@ -109,27 +115,27 @@ export class Figur{
       const L=.6,sl=o.long?.46:.25;
       mk(rbox(.195,sl,.225,.05,4),cloth(o.sleeve||o.shirt),a,0,.05-sl/2,0);
       mk(rbox(.2,.035,.23,.015),cloth(o.trim),a,0,.05-sl+.012,0);
-      mk(rbox(.165,L-sl+.02,.19,.045,4),plain(o.skin,.62),a,0,.05-sl-(L-sl)/2+.01,0);
-      mk(rbox(.06,.1,.075,.025),plain(o.skin,.62),a,-s*.085,.05-L+.09,.07);this.arms.push(a);}
+      mk(rbox(.165,L-sl+.02,.19,.045,4),skinMat(o.skin),a,0,.05-sl-(L-sl)/2+.01,0);
+      mk(rbox(.06,.1,.075,.025),skinMat(o.skin),a,-s*.085,.05-L+.09,.07);this.arms.push(a);}
     // Beine
     this.legs=[];for(const s of[-1,1]){const l=new THREE.Group();l.position.set(s*.165,hipY,0);body.add(l);
       const sh=o.long?LEG-.02:.27;
       mk(rbox(.31,sh,.32,.045,4),cloth(o.shorts),l,0,.03-sh/2,0);
-      if(!o.long){mk(rbox(.235,.2,.25,.04),plain(o.skin,.62),l,0,-.27,0);
+      if(!o.long){mk(rbox(.235,.2,.25,.04),skinMat(o.skin),l,0,-.27,0);
         mk(rbox(.265,.25,.28,.045),cloth(o.sock),l,0,-LEG+.14,0);mk(rbox(.272,.035,.287,.015),cloth(o.trim),l,0,-LEG+.235,0);}
       mk(rbox(.29,.17,.42,.075,5),plain(o.shoe,.45),l,0,-LEG-.065,.055);
       mk(rbox(.295,.045,.43,.02),plain('#dcdcdc',.6),l,0,-LEG-.13,.055);this.legs.push(l);}
     // Kopf
     const head=this.head=new THREE.Group();head.position.y=TH+.012;torso.add(head);
-    mk(rbox(HW,HH,HD,.06,5),plain(o.skin,.58),head,0,HH/2,0);
-    for(const s of[-1,1])mk(rbox(.05,.1,.09,.02),plain(o.skin,.58),head,s*(HW/2+.012),HH*.43,-.01);
+    mk(rbox(HW,HH,HD,.06,5),skinMat(o.skin),head,0,HH/2,0);
+    for(const s of[-1,1])mk(rbox(.05,.1,.09,.02),skinMat(o.skin),head,s*(HW/2+.012),HH*.43,-.01);
     this.face=new THREE.Mesh(new THREE.PlaneGeometry(HW*.93,HH*.93),face('neutral'));this.face.position.set(0,HH*.47,HD/2+.004);head.add(this.face);
     const hm=hairMat(o.hair),hd=hairDef(o.style,o.seed*7+3);
-    const capG=mergeGeometries(hd.cap.map(g=>g.index?g.toNonIndexed():g));mk(capG,hm,head);
+    const capG=mergeGeometries(hd.cap.map(g=>tan0(g.index?g.toNonIndexed():g)));mk(capG,hm,head);
     if(hd.T.length){if(o.dyn){this.tufts=hd.T.map(t=>{const q=mk(tuftGeo(t.l,t.w),hm,head,...t.p);q.userData=t;q.rotation.order='YXZ';q.rotation.set(t.tilt,t.yaw,0);return q});}
-      else{const gs=hd.T.map(t=>{const g=tuftGeo(t.l,t.w).toNonIndexed();Eu.set(t.tilt,t.yaw,0,'YXZ');M4.compose(V.set(...t.p),Q.setFromEuler(Eu),ONE);g.applyMatrix4(M4);return g});mk(mergeGeometries(gs),hm,head);}}
+      else{const gs=hd.T.map(t=>{const g=tuftGeo(t.l,t.w).toNonIndexed();Eu.set(t.tilt,t.yaw,0,'YXZ');M4.compose(V.set(...t.p),Q.setFromEuler(Eu),ONE);g.applyMatrix4(M4);const T=g.attributes.tg,q=new THREE.Vector3();for(let i=0;i<T.count;i++){q.fromBufferAttribute(T,i).transformDirection(M4);T.setXYZ(i,q.x,q.y,q.z);}return g});mk(mergeGeometries(gs),hm,head);}}
     if(o.beard){const b=[];const add=(w,h,d,x,y,z)=>{const g=new RoundedBoxGeometry(w,h,d,3,.025);g.translate(x,y,z);b.push(g)};
-      add(HW+.03,.075,.1,0,.022,HD/2-.03);for(const s of[-1,1])add(.045,.2,.17,s*(HW/2),.1,HD/2-.1);mk(mergeGeometries(b),hm,head);}
+      add(HW+.03,.075,.1,0,.022,HD/2-.03);for(const s of[-1,1])add(.045,.2,.17,s*(HW/2),.1,HD/2-.1);mk(mergeGeometries(b.map(g=>tan0(g))),hm,head);}
     this.pose({});
   }
   // alle Winkel in rad

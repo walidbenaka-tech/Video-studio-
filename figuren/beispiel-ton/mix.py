@@ -4,7 +4,7 @@ def load(f,af='anull'):
     b=subprocess.run(['ffmpeg','-v','error','-i',f'audio/{f}.mp3','-af',af,'-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout
     return np.frombuffer(b,np.float32).reshape(-1,2).copy()
 voice=load('v1','atempo=1.06,highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=3dB,loudnorm=I=-15:TP=-1.5:LRA=7')
-S={k:load(k) for k in 'amb goal kick whoosh whistle boo heart rewind net boom'.split()}
+S={k:load(k) for k in 'amb goal kick whoosh whistle boo heart rewind net boom splash slide'.split()}
 for k,v in S.items():S[k]=v/np.abs(v).max()
 for k in S: 
     a=np.abs(S[k]).max(1);i=np.argmax(a>.25);print(k,len(S[k])/SR,'onset',i/SR)
@@ -29,7 +29,8 @@ put('amb',0,-15,30,fi=.01,fo=1.5);put('amb',30,-15,None,fi=1.4,fo=.05)
 put('whoosh',-.2,-6,fo=.4);put('heart',.35,-9,2.0,align=True);put('whoosh',1.55,-3,align=True);put('boom',1.72,-8,1.4,align=True)
 put('whoosh',2.55,-12,align=True);put('boom',4.1,-14,1.2,align=True)
 put('kick',6.95,-1,align=True);put('whoosh',7.1,-8,align=True)
-for t in(4.5,4.95,5.4,5.85):put('kick',t,-14,rate=1.4,align=True)
+for t in(4.5,4.95,5.4,5.85):put('kick',t,-16,rate=1.4,align=True)
+put('splash',4.45,-11,1.75,fi=.05,fo=.2,align=True);put('slide',9.12,-9,.9,fo=.3,align=True)
 put('kick',7.72,-9,rate=1.3,align=True);put('kick',8.68,-7,rate=.85,align=True)
 put('kick',9.45,-2,align=True);put('net',9.93,-2,align=True);put('goal',9.85,-9,4.0,fo=1.8,align=True)
 put('whistle',11.75,-12,align=True)
