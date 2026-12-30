@@ -143,6 +143,8 @@ export class Figur{
     const r=this.root;r.rotation.order='YXZ';r.position.set(x,y,z);r.rotation.set(tiltX,ry,tiltZ);
     this.body.position.y=bob;this.torso.rotation.set(lean,twist,0);
     this.arms[0].rotation.set(aL[0],0,-aL[1]-.05);this.arms[1].rotation.set(aR[0],0,aR[1]+.05);
+    // Gelenk rückt beim Abspreizen in den Rumpf, sonst klafft eine Lücke zwischen Ärmel und Schulter
+    [aL[1],aR[1]].forEach((q,i)=>{const o=Math.sin(Math.min(1.57,Math.max(0,q+.05)));this.arms[i].position.x=(i?1:-1)*(TW/2+.105-.13*o);});
     this.legs[0].rotation.set(lL,0,-spread);this.legs[1].rotation.set(lR,0,spread);
     this.head.rotation.set(hp,hy,hr,'YXZ');this.face.material=face(expr,blink,look);
   }
