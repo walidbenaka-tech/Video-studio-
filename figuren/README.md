@@ -3,14 +3,15 @@
 Klötzchenfiguren und 3D-Stadion für die Kurzvideos (1080x1920, 60 fps), gerendert mit three.js in Chromium.
 
 ## Dateien
-- `src/figuren.js`: Klasse `Figur` (Look der Figuren: Quader, aufgemaltes Gesicht, Haarblock mit Strähnen, Bart). Optionen: `skin, hair, style (spike|side|long|buzz), shirt, shorts, sock, trim, shoe, num, beard, long, suit, dyn`. Bewegung über `pose()`, `run()`, `idle()`. Gesichter: neutral, happy, shock, sad, angry, focus.
-- `src/stadion.js`: geschlossenes, volles Stadion am Abend mit rund 15.900 Fans, Flutlichtgruppen (`LAMPS`), LED-Banden, Logen, Fahnen als Stoff, Rauch, kurzem dichtem Rasen und Tor mit beweglichem Netz. Für andere Schauplätze durch eine eigene Datei ersetzen.
+- `src/figuren.js`: Klasse `Figur` (Look der Figuren: Quader, aufgemaltes Gesicht, Haarblock mit Strähnen, Bart). Optionen: `skin, hair, style (spike|side|long|buzz), shirt, shorts, sock, trim, shoe, num, beard, long, suit, dyn`. Bewegung über `pose()`, `run()`, `idle()`. Gesichter: neutral, happy, shock, sad, angry, focus, talk (sprechender Mund).
+- `src/stadion.js`: geschlossenes, volles Stadion am Abend mit rund 15.900 Fans, Flutlichtgruppen (`LAMPS`), LED-Banden, Logen, Fahnen als Stoff, Rauch, kurzem dichtem Rasen und Tor mit beweglichem Netz. Farben, Fans, Fahnen, Banden, Licht und Nachthimmel über das dritte Argument `thema` (siehe `THEMA`).
 - `src/kino.js`: Materialerweiterungen (Hautstreuung, Rim Light, anisotroper Haarglanz, Stoffschimmer, Kaustik), gemeinsame Uniforms `U`, Rauschfunktionen.
 - `src/bewegung.js`: Foot Locking (`gait`), einfaches Motion Matching (`match`), Ein-Knochen-IK (`aimLimb`), Motion Warping (`warp`), Ballflug mit Magnus-Effekt (`shot`), Verlet-Stoff (`Cloth`).
 - `src/post.js`: GTAO, Kontaktschatten, Höhennebel, Lichtkegel der Flutlichter, weiche Partikel, Tiefenunschärfe, Bloom, ACES, Farblook. Aufruf: `new Post(R, W, H, lamps, parts, partM)`.
-- `src/film.js`: Drehbuch als Liste von Einstellungen (`SH`), Beispiel: Portugal gegen Kroatien (30.12.2026).
-- `src/overlay.js`: Untertitel (`CAP`), Namen, Spielstand, Einblendungen.
-- `beispiel-ton/mix.py`: Mischung von Stimme und Sounds (Audiodateien nicht enthalten).
+- `src/raeume.js`: Innenräume VAR-Raum, Spielertunnel (Deckenleuchten einzeln schaltbar), Sitzungssaal mit Stempel, Pressekonferenz mit fallendem Gitter. Kamera schaut Richtung +z.
+- `src/film.js`: Drehbuch als Liste von Einstellungen (`SH`), aktuell: Bellingham, Elfmeter und Gelb-Rot (01.01.2027). `room` schaltet einen Innenraum ein und das Stadion aus, `key`/`env`/`pts` setzen dessen Licht, `ov` zeichnet Einblendungen.
+- `beispiele/`: frühere Drehbücher mit ihrer Tonmischung. Das Beispiel Portugal gegen Kroatien braucht zusätzlich sein eigenes `overlay.js` an der Stelle von `src/overlay.js`.
+- `src/overlay.js`: Werkzeuge für Untertitel, Namen, Spielstand, Stempel und Replay-Rahmen. Die Texte stehen in `film.js`.
 
 ## Schalter je Einstellung in `film.js`
 `den` Nebeldichte, `beam` Stärke der Lichtkegel, `ex` Belichtung, `fo`/`ap` Schärfe, `am` Handkamera. `setTrail` zeichnet die Flugbahn des Balls.
@@ -25,3 +26,7 @@ Effekte nur einsetzen, wenn die Szene sie braucht. Kein Wasser auf dem Spielfeld
 Playwright mit Chromium muss installiert sein. Schrift: Lora (SIL Open Font License).
 
 Regeln: keine Vereinswappen, keine Sponsorlogos, keine nachgebildeten Gesichter echter Spieler. Pro Video Schauplatz, Kamera und Aufbau wechseln.
+
+## Hilfen
+- `node atlas.mjs`: erzeugt `assets/front.jpg`, die Bildfolge für die Bildschirme im Film. Vor dem Rendern ausführen, wenn sich die Replay-Szene ändert.
+- `node vorschau.mjs 12 0 2` und `node vorschau.mjs 12 1 2`: ganzer Film als kleine Bilder in `pv/` (rund 5 Minuten), um Bewegung und Schnitte vor dem Rendern zu prüfen.

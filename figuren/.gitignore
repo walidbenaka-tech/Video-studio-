@@ -1,0 +1,9 @@
+node_modules/
+st/
+sq/
+seg/
+pv/
+ck/
+*.log
+pvs*.jpg
+l.txt
