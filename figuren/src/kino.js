@@ -4,7 +4,7 @@ export const U={sunV:{value:new THREE.Vector3(0,1,0)},sunW:{value:new THREE.Vect
 export const NOISE=`float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.3)*.15+vn(p*8.3+1.7)*.08;}
-float caustic(vec2 p,float t){float m=1.;vec2 i=p;for(int n=0;n<3;n++){float a=t*(1.-3.5/float(n+4));i=p+vec2(cos(a-i.x)+sin(a+i.y),sin(a-i.y)+cos(a+i.x));m+=1./length(vec2(p.x/(sin(i.x+a)/.012),p.y/(cos(i.y+a)/.012)));}m/=3.;m=1.17-pow(m,1.4);return pow(abs(m),9.);}
+float caustic(vec2 p,float t){p=mod(p,6.28318)-250.;float m=1.;vec2 i=p;for(int n=0;n<3;n++){float a=t*(1.-3.5/float(n+4));i=p+vec2(cos(a-i.x)+sin(a+i.y),sin(a-i.y)+cos(a+i.x));m+=1./length(vec2(p.x/(sin(i.x+a)/.012),p.y/(cos(i.y+a)/.012)));}m/=3.;m=1.17-pow(m,1.4);return pow(abs(m),9.);}
 float puddle(vec2 q,vec4 P){float d=length((q-P.xy)*vec2(1.,1.25))/max(P.z,.001);float n=fbm(q*1.1+P.xy);return P.w*smoothstep(.0,.055,1.02-d-(n-.45)*1.35);}`;
 export function kino(m,kind){ // kind: skin | cloth | hair | hard
   if(m.userData.kino)return m;m.userData.kino=kind;m.customProgramCacheKey=()=>'kino'+kind;
