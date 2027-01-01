@@ -31,14 +31,14 @@ amb(0,10.66,-10,0,.01);amb(13.02,21.45,-10,10);amb(21.4,24.66,-25,2,.1,.1);amb(2
 put('goal',-.1,-10,2.0,off=.5,fi=.01,fo=.7);put('whistle',.5,-16,align=True);put('whoosh',1.45,-6,align=True);put('boom',2.04,-3,1.5,align=True);put('boo',2.1,-15,1.6,fo=.6)
 # 2 Lauf, Totale, Sturz
 put('whoosh',3.2,-12,align=True);put('run',3.26,-9,1.7,off=.4,fo=.2);put('kick',4.35,-15,rate=1.3,align=True);put('whoosh',5.44,-12,rate=.9,align=True);put('kick',6.6,-16,rate=1.5,align=True);put('boom',7.2,-15,1,align=True)
-put('kick',8.58,-7,rate=1.2,align=True);put('run',9.0,-3,1.0,off=2.3,align=False);put('boo',8.9,-14,.8,fo=.3)
-put('whistle',9.60,-7,align=True);put('goal',9.62,-9,3.0,off=.55,fo=1.9);put('boom',9.66,-8,1,align=True)
+put('kick',8.58,-7,rate=1.2,align=True);put('run',9.0,-6,1.0,off=2.3,align=False);put('boo',8.9,-14,.8,fo=.3)
+put('whistle',9.50,-14,align=True);put('goal',9.62,-16,3.0,off=.55,fo=1.9);put('boom',9.62,-15,1,align=True)
 # 3 VAR
 for i,t in enumerate((10.74,10.9,11.06)):tone(t,980+i*220,.08,-24,26)
 put('whoosh',10.62,-12,rate=1.2,align=True);put('kick',11.55,-10,rate=1.8,align=True);tone(11.58,1320,.35,-18,10);put('heart',12.0,-10,1.0,align=True)
 put('whoosh',13.03,-13,rate=1.2,align=True);put('rewind',13.86,-9,.8);tone(14.6,520,.25,-17,10);put('boom',14.62,-12,1,align=True)
 put('whoosh',15.6,-10,align=True);put('boo',15.95,-9,2.6,fo=1.2);put('whistle',16.78,-10,align=True);put('whoosh',16.9,-9,rate=1.3,align=True);put('kick',17.76,-9,align=True);put('boom',17.78,-9,1,align=True)
-put('whoosh',18.56,-8,rate=1.4,align=True);put('kick',18.85,-13,rate=1.7,align=True);put('whoosh',19.62,-8,rate=1.4,align=True);put('kick',19.9,-13,rate=1.7,align=True);put('whoosh',20.35,-6,rate=.9,align=True);put('boom',20.70,-1,2,align=True);put('boo',20.75,-9,1.2,fo=.5)
+put('whoosh',18.56,-8,rate=1.4,align=True);put('kick',18.85,-13,rate=1.7,align=True);put('whoosh',19.62,-8,rate=1.4,align=True);put('kick',19.9,-13,rate=1.7,align=True);put('whoosh',20.35,-6,rate=.9,align=True);put('boom',20.70,-1,2,align=True);put('boo',20.75,-12,1.2,fo=.5)
 # 4 Tunnel: Schritte, Leuchten gehen aus
 put('steps',21.42,-7,3.0,fo=.2)
 for i in range(10):put('kick',23.03+i*.0954,-19+i*.4,rate=2.1-.05*i,align=True)
@@ -62,3 +62,4 @@ m=np.tanh(m*1.02)*.96;m.astype(np.float32).tofile('mix.f32')
 subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','mix.f32','-af','loudnorm=I=-14:TP=-1.2:LRA=9,aresample=48000','-t',str(D),'mix.wav'])
 subprocess.run(['ffmpeg','-v','error','-y','-i','mix.wav','-b:a','256k','Bellingham Penalty to Red - Stimme und Sounds.mp3'])
 print(subprocess.run('ffmpeg -i mix.wav -af ebur128=peak=true -f null - 2>&1 | tail -12',shell=True,capture_output=True,text=True).stdout)
+print('SNR je s:',' '.join(f"{r(v[i*SR:(i+1)*SR])-r(sfx[i*SR:(i+1)*SR]*.92):.0f}" for i in range(47)))
