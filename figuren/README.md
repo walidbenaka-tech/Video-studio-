@@ -41,3 +41,10 @@ Regeln: keine Vereinswappen, keine Sponsorlogos, keine nachgebildeten Gesichter 
 - Riesenstempel `STP` mit Abdruck `DRU`, Koffer `KOF`. Texte der Innenräume über das dritte Argument von `buildRaeume`.
 - `huelle.py`: Mundbewegung aus der Stimme. `mix.py`: Tonmischung mit Prüfung der Verständlichkeit je Untertitel. Die Audiodateien liegen nicht im Repo.
 - Beim Beispiel `bellingham-v2` wird `platz.js` gebraucht, im aktuellen Film nicht.
+
+## Neu am 04.01.2027 (Messi gegen Ronaldo, Wäscheleine)
+- `beispiele/messi-ronaldo-waescheleine/`: Skript und Tonmischung, 72,7 s, zwölf Runden mit je einem eigenen Bildwitz.
+- `platz.js`: `buildPlatz` nimmt jetzt `{birne,farbe,stoff,gr}` für Lichterkette und Tücher.
+- `OFF` im Film: schneidet den stillen Vorlauf der Stimme ab. Gleicher Wert in `mix.py`; `assets/stimme.json` um `OFF*K*60` Bilder kürzen, sonst läuft der Mund nach.
+- Spieler stehen meist 5 bis 6 m vor der Kamera: ganzer Körper, Gesicht gut erkennbar.
+- `vorschau.mjs` überspringt fertige Bilder; für eine frische Vorschau `pv/` löschen.
