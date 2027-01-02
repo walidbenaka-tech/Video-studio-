@@ -18,11 +18,11 @@ export const fensterGeo=(a,b,y,h)=>{const g=new THREE.BufferGeometry();g.setAttr
 export const THEMA={nacht:0,words:['PORTUGAL','ROUND OF 32','CROATIA','TORONTO'],led:['#a3121f','#0d6b45','#143a9c','#c2830e'],fansA:['#b3121f','#b3121f','#f1ece2','#0f7a40','#8c0f1c','#d8b23a'],fansB:['#1f4fd0','#e0202c','#f6f3ee','#1f4fd0','#e0202c','#17348c'],schals:['vec3(.02,.32,.10)','vec3(.75,.05,.07)'],istB:(x,z,q)=>x+z*.10+q>4,
   flaggen:[(g,w,h)=>{for(let i=0;i<6;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#ffffff':'#e0202c';g.fillRect(i*16,j*16,16,16);}},(g,w,h)=>{g.fillStyle='#0f7a40';g.fillRect(0,0,38,h);g.fillStyle='#d01c28';g.fillRect(38,0,58,h);}],rauch:[[1.5,.10,.08],[.16,.35,1.6],[1.45,.12,.10],[.12,1.0,.32]],key:['#fff1dc','#dbe6ff','#ffd9b4'],keyI:[2.9,1.35,1.5],env:.62};
 export function buildStadium(R,scene,thema={}){
-  const TH={...THEMA,...thema};const S={TH},r=rng(9),v=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const TH={...THEMA,...thema};if(TH.sonne){SUN.set(...TH.sonne).normalize();U.sunW.value.copy(SUN);}const S={TH},r=rng(9),v=(x,y,z)=>new THREE.Vector3(x,y,z);
   // ---------- Himmel: Streuung (Rayleigh/Mie), Wolken aus Rauschen, erste Sterne
-  const sky=new THREE.Mesh(new THREE.SphereGeometry(500,40,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{g:{value:GLOW},t:U.t,nt:{value:TH.nacht}},
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(500,40,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{g:{value:GLOW},t:U.t,nt:{value:TH.nacht},tg:{value:TH.tag||0}},
     vertexShader:`varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 d;uniform vec3 g;uniform float t,nt;${NOISE}
+    fragmentShader:`varying vec3 d;uniform vec3 g;uniform float t,nt,tg;${NOISE}
     void main(){vec3 D=normalize(d);float y=max(D.y,0.);float mu=dot(D,g);
       vec3 bR=vec3(5.8,13.5,33.1)*.022;float bM=.30;float m=1./(y+.10*pow(1.02-y,8.)+.05);vec3 ext=exp(-(bR*.8+bM*.30)*m);vec3 sunL=vec3(5.2,2.5,1.0);
       vec3 inS=sunL*(bR*.75*(1.+mu*mu)*.55+bM*.119*.4224/pow(1.5776-1.52*mu,1.5)*3.)/(bR+bM)*(1.-ext);
@@ -30,6 +30,7 @@ export function buildStadium(R,scene,thema={}){
       vec2 p=D.xz/(y+.22)*1.7+t*.006;float f=fbm(p+fbm(p*1.3)*.7);f=smoothstep(.44,.74,f)*smoothstep(.02,.18,y);float und=pow(max(mu,0.),1.5);
       c=mix(c,mix(vec3(.13,.15,.30),mix(vec3(1.65,.62,.34),vec3(.16,.15,.30),nt),und*exp(-y*1.6)),f*mix(.8,.5,nt));
       vec2 sp=vec2(atan(D.x,D.z)*70.,D.y*100.);vec2 sf=fract(sp)-.5;float st=step(.985,h21(floor(sp)))*smoothstep(.13,.02,length(sf*vec2(max(.3,1.-y),1.)))*smoothstep(.2,.55,y)*(1.-f);c+=vec3(.8,.9,1.1)*st*(.4+.6*sin(t*3.+floor(sp.x)));
+      if(tg>.5){float sg=max(dot(D,normalize(vec3(-.50,.70,-.52))),0.);vec3 dy=mix(vec3(1.05,1.02,.92),vec3(.16,.42,.95),smoothstep(0.,.55,y));dy+=vec3(1.3,1.,.6)*(pow(sg,24.)*.5+pow(sg,400.)*6.);float cu=smoothstep(.46,.72,fbm(p+fbm(p*1.3)*.7))*smoothstep(.03,.2,y);c=mix(dy,vec3(1.35,1.28,1.18)*(.78+.35*fbm(p*2.)),cu*.85);}
       if(D.y<0.)c=mix(c,vec3(.03,.05,.03),smoothstep(0.,-.06,D.y));gl_FragColor=vec4(c,1.);}`}));
   sky.frustumCulled=false;scene.add(sky);
   // ---------- IBL: Himmel plus Ring aus Flutlichtern
@@ -40,7 +41,7 @@ export function buildStadium(R,scene,thema={}){
   // vier Masten wie im echten Stadion: Haupt-, Gegen- und zwei Seitenlichter (weiche Mehrfachschatten)
   const Lk=[light(TH.key[0],TH.keyI[0],SUN,2048,3.0),light(TH.key[1],TH.keyI[1],v(.72,.62,-.30),1024,3.5),light(TH.key[2],TH.keyI[2],v(.30,.55,.78),1024,3.5)];S.sun=Lk[0];S.licht=Lk;
   S.focusSun=(x,z,ext=16)=>{for(const l of Lk){const c=l.shadow.camera;c.left=-ext;c.right=ext;c.top=ext;c.bottom=-ext;c.near=1;c.far=120;c.updateProjectionMatrix();l.target.position.set(x,0,z);l.position.set(x,0,z).addScaledVector(l.userData.dir,60);l.target.updateMatrixWorld();}};
-  scene.fog=new THREE.Fog('#3a4468',70,330);
+  scene.fog=new THREE.Fog(TH.dunst||'#3a4468',70,330);
 
   // ---------- Rasen
   const gt=canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#4c8a2a';g.fillRect(0,0,w,h);for(let i=0;i<52000;i++){const x=r()*w,y=r()*h,l=5+r()*9,a=(r()-.5)*1.1;g.strokeStyle=['#5fa036','#3f7a20','#74b545','#2f6418','#8bc457','#4c8a2a'][Math.floor(r()*6)];g.globalAlpha=.55;g.lineWidth=1+r();for(const ox of[0,w])for(const oy of[0,h]){g.beginPath();g.moveTo(x-(ox?w:0),y-(oy?h:0));g.lineTo(x-(ox?w:0)+Math.sin(a)*l,y-(oy?h:0)-Math.cos(a)*l);g.stroke();}}});
@@ -58,13 +59,13 @@ export function buildStadium(R,scene,thema={}){
     vec2 vd=normalize(cameraPosition.xz-q);float st=smoothstep(-.05,.05,sin(q.y*.5712))*2.-1.;diffuseColor.rgb*=1.03+st*(.10+.13*vd.y);diffuseColor.rgb*=1.+.06*st*vec3(.6,.2,-.3);
     float w=.055,Ln=0.;
     #define SEG(a,b) (1.-smoothstep(w,w+.02+dst*.0009,abs((a)-(b))))
-    float ax=abs(q.x);
+    vec2 q0=q;q.y=min(q.y,105.-q.y);float ax=abs(q.x);
     Ln=max(Ln,SEG(q.y,0.)*step(ax,34.));Ln=max(Ln,SEG(ax,34.)*step(0.,q.y)*step(q.y,105.));Ln=max(Ln,SEG(q.y,105.)*step(ax,34.));
     Ln=max(Ln,SEG(q.y,16.5)*step(ax,20.2));Ln=max(Ln,SEG(ax,20.16)*step(0.,q.y)*step(q.y,16.5));
     Ln=max(Ln,SEG(q.y,5.5)*step(ax,9.2));Ln=max(Ln,SEG(ax,9.16)*step(0.,q.y)*step(q.y,5.5));
     Ln=max(Ln,1.-smoothstep(.125,.15,length(q-vec2(0.,11.))));Ln=max(Ln,SEG(length(q-vec2(0.,11.)),9.15)*step(16.5,q.y));
     Ln=max(Ln,SEG(q.y,52.5)*step(ax,34.));Ln=max(Ln,SEG(length(q-vec2(0.,52.5)),9.15));Ln=max(Ln,SEG(length(q-vec2(-sign(-q.x)*34.,0.)),1.)*step(ax,34.)*step(0.,q.y));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.90,.86),Ln*(.74+.26*n3)*(1.-dirtM*.6));
+    q=q0;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.90,.86),Ln*(.74+.26*n3)*(1.-dirtM*.6));
     // Stollenabdrücke
     vec2 sc=q*3.1,si=floor(sc),sf=fract(sc)-.5;float sh=h21(si);if(sh>.62){float a=sh*40.;mat2 rm=mat2(cos(a),-sin(a),sin(a),cos(a));vec2 so=rm*(sf-(vec2(h21(si+3.),h21(si+7.))-.5)*.4);vec2 sg=vec2(abs(so.x)-.045,mod(so.y+.15,.10)-.05);float sm=(1.-smoothstep(.014,.028,length(sg)))*step(abs(so.y),.15);diffuseColor.rgb*=1.-.45*sm*smoothstep(16.,5.,dst);}`)
     .replace('#include <opaque_fragment>',`vec3 kv=normalize(vViewPosition);float bk=pow(max(dot(-kv,kSun),0.),3.);outgoingLight+=diffuseColor.rgb*vec3(1.4,1.2,.4)*bk*.5;
@@ -81,7 +82,7 @@ export function buildStadium(R,scene,thema={}){
       s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;varying float vH;varying float vL;'+NOISE).replace('#include <begin_vertex>',`#include <begin_vertex>
       vec4 gw=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float ph=gw.x*1.7+gw.z*1.1;vH=clamp(position.y/${h.toFixed(3)},0.,1.);transformed.x+=position.y*(.25*sin(uT*2.4+ph)+.6*(vn(gw.xz*.6+uT*.9)-.4));
       float wear=exp(-pow(length(gw.xz*vec2(.55,1.)-vec2(0.,1.2))/2.2,2.))*.85+exp(-dot(gw.xz-vec2(0.,11.),gw.xz-vec2(0.,11.))*2.)*.8;float dm=smoothstep(.50,.72,wear*.72+fbm(gw.xz*2.3+5.)*.5);transformed*=1.-dm*.85;transformed*=step(.15,length(gw.xz-vec2(0.,11.)));transformed*=step(-3.6,gw.z);
-      vec2 q=gw.xz;float ax=abs(q.x);float L=0.;
+      vec2 q=gw.xz;q.y=min(q.y,105.-q.y);float ax=abs(q.x);float L=0.;
       #define SG(a,b) step(abs((a)-(b)),.062)
       L=max(L,SG(q.y,0.));L=max(L,SG(q.y,16.5)*step(ax,20.2));L=max(L,SG(ax,20.16)*step(q.y,16.5));L=max(L,SG(q.y,5.5)*step(ax,9.2));L=max(L,SG(ax,9.16)*step(q.y,5.5));L=max(L,step(length(q-vec2(0.,11.)),.12));L=max(L,SG(length(q-vec2(0.,11.)),9.15)*step(16.5,q.y));vL=L*.85;`);};
     gi.receiveShadow=true;gi.frustumCulled=false;return gi};
@@ -96,6 +97,7 @@ export function buildStadium(R,scene,thema={}){
   add((u,w)=>v(-3.66+u*7.32,w*2.2,-2+.35*w),nx,ny);add((u,w)=>v(-3.66+u*7.32,2.2+w*.3,-1.65+1.65*w),nx,nz);for(const s of[-1,1])add((u,w)=>v(s*3.66,w*(2.2+.3*u),(-2+.35*w)*(1-u)),nz,ny);
   const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pts.flatMap(p=>[p.x,p.y,p.z])),3));ng.setIndex(idx);
   const net=new THREE.LineSegments(ng,new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:.55}));scene.add(net);
+  {const g2=goal.clone();g2.rotation.y=Math.PI;g2.position.z=105;scene.add(g2);const n2=new THREE.LineSegments(ng.clone(),net.material);n2.rotation.y=Math.PI;n2.position.z=105;scene.add(n2);}
   S.netC=new Cloth(nx,ny,pts.slice(0,(nx+1)*(ny+1)).map(p=>[p.x,p.y,p.z]),i=>{const a=i%(nx+1),b=Math.floor(i/(nx+1));return a===0||a===nx||b===0||b===ny});
   S.netStep=(p,vz,t)=>{S.netC.step(1/60,(i,x,y)=>[0,-1.2,.35*Math.sin(t*2.1+x*1.5+y)],{damp:.965,it:5,back:26,sphere:p?{x:p.x,y:p.y,z:p.z,r:.26}:null});const a=ng.attributes.position;for(let i=0;i<S.netC.rest.length;i++)a.setXYZ(i,S.netC.p[i*3],S.netC.p[i*3+1],S.netC.p[i*3+2]);a.needsUpdate=true;};
   S.netHit=(p,k,t)=>{const a=ng.attributes.position;pts.forEach((q,i)=>{const d=Math.hypot(q.x-p.x,q.y-p.y);const m=k*Math.exp(-d*d*1.1)*(q.z<-1?1:.3)+k*.05*Math.sin(d*5-t*14)*Math.exp(-d*.5);a.setXYZ(i,q.x,q.y,q.z-m*.75+.012*Math.sin(t*2+q.x*2+q.y));});a.needsUpdate=true;};S.netHit(v(0,1,0),0,0);

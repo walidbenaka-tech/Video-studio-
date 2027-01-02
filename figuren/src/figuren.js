@@ -28,6 +28,8 @@ let _rough,_pore;
 function roughTex(){return _rough??=(()=>{const r=rng(12);const t=canvasTex(256,256,(g,w,h)=>{const im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=205+28*Math.sin(x*.0982+2*Math.sin(y*.0491))*Math.sin(y*.0736)+r()*34;const i=(y*w+x)*4;im.data[i]=255;im.data[i+1]=Math.min(255,v);im.data[i+2]=0;im.data[i+3]=255;}g.putImageData(im,0,0)},false);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();}
 function poreNormal(){return _pore??=(()=>{const r=rng(8);const t=canvasTex(256,256,(g,w,h)=>{const H=new Float32Array(w*h);for(let i=0;i<w*h;i++)H[i]=r();const im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=H[y*w+(x+1)%w]-H[y*w+x],b=H[((y+1)%h)*w+x]-H[y*w+x],l=Math.hypot(a,b,3),i=(y*w+x)*4;im.data[i]=128-a/l*127;im.data[i+1]=128+b/l*127;im.data[i+2]=128+3/l*127;im.data[i+3]=255;}g.putImageData(im,0,0)},false);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1.5,1.5);return t})();}
 export function cloth(color,rough=.88){const k='c'+color+rough;return matCache[k]??=kino(new THREE.MeshStandardMaterial({color,roughness:rough,roughnessMap:roughTex(),normalMap:fabricNormal(),normalScale:new THREE.Vector2(.6,.6)}),'cloth');}
+// Längsstreifen auf dem Trikot (nur Farbe, gleicher Stoff)
+export function streifen(a,b,n=5){const k='st'+a+b+n;return matCache[k]??=(()=>{const t=canvasTex(256,64,(g,w,h)=>{for(let i=0;i<n;i++){g.fillStyle=i%2?b:a;g.fillRect(Math.round(i*w/n),0,Math.ceil(w/n)+1,h);}});return kino(new THREE.MeshStandardMaterial({map:t,roughness:.88,roughnessMap:roughTex(),normalMap:fabricNormal(),normalScale:new THREE.Vector2(.6,.6)}),'cloth');})();}
 export function plain(color,rough=.6){const k='p'+color+rough;return matCache[k]??=kino(new THREE.MeshStandardMaterial({color,roughness:rough,roughnessMap:roughTex()}),'hard');}
 export function skinMat(color){const k='s'+color;return matCache[k]??=kino(new THREE.MeshStandardMaterial({color,roughness:.62,roughnessMap:roughTex(),normalMap:poreNormal(),normalScale:new THREE.Vector2(.18,.18)}),'skin');}
 
@@ -93,7 +95,7 @@ export class Figur{
     const hipY=SHOE+LEG;
     // Torso
     const torso=this.torso=new THREE.Group();torso.position.y=hipY;body.add(torso);
-    mk(rbox(TW,TH,TD,.055,4),cloth(o.shirt),torso,0,TH/2,0);
+    const hemd=o.stripes?streifen(...o.stripes,5):cloth(o.shirt),arm=o.stripes?streifen(...o.stripes,3):cloth(o.sleeve||o.shirt);mk(rbox(TW,TH,TD,.055,4),hemd,torso,0,TH/2,0);
     mk(rbox(TW+.012,.05,TD+.012,.02),cloth(o.trim),torso,0,.035,0);
     mk(rbox(.26,.035,TD+.02,.015),cloth(o.trim),torso,0,TH-.012,0);
     if(o.num){const nt=canvasTex(256,256,(g)=>{g.font='900 190px Lora, serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=14;g.strokeStyle=o.trim;g.fillStyle=o.numc||'#fff';g.strokeText(o.num,128,140);g.fillText(o.num,128,140);});
@@ -105,7 +107,7 @@ export class Figur{
     // Arme (gerade Quader, Hand = Armende mit Daumen)
     this.arms=[];for(const s of[-1,1]){const a=new THREE.Group();a.position.set(s*(TW/2+.105),TH-.05,0);torso.add(a);
       const L=.6,sl=o.long?.46:.25;
-      mk(rbox(.195,sl,.225,.05,4),cloth(o.sleeve||o.shirt),a,0,.05-sl/2,0);
+      mk(rbox(.195,sl,.225,.05,4),arm,a,0,.05-sl/2,0);
       mk(rbox(.2,.035,.23,.015),cloth(o.trim),a,0,.05-sl+.012,0);
       mk(rbox(.165,L-sl+.02,.19,.045,4),skinMat(o.skin),a,0,.05-sl-(L-sl)/2+.01,0);
       mk(rbox(.06,.1,.075,.025),skinMat(o.skin),a,-s*.085,.05-L+.09,.07);this.arms.push(a);}
